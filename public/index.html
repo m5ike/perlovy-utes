@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Perlový útes</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='40' fill='%23222'/><circle cx='36' cy='36' r='12' fill='%23fff' opacity='.6'/></svg>">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="bubbles" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="logo"><span class="logo-pearl"></span>Perlový útes</div>
+    <div class="top-info">
+      <span class="online"><i class="dot"></i><b id="online">0</b> online</span>
+      <span class="player" id="player-name"></span>
+      <button class="icon-btn" id="btn-sound" title="Zvuk">🔊</button>
+      <button class="icon-btn" id="btn-help" title="Výplatní tabulka">?</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="machine-wrap">
+      <div class="machine">
+        <div class="fs-banner hidden" id="fs-banner">FREE SPINY <b id="fs-left">0</b> / <b id="fs-total">0</b> · výhry ×<span id="fs-mult">3</span> · vyhráno <b id="fs-won">0</b></div>
+        <div class="reels-frame">
+          <canvas id="reels" width="750" height="450"></canvas>
+          <div class="win-overlay hidden" id="win-overlay"><div class="win-title" id="win-title">VELKÁ VÝHRA</div><div class="win-amount" id="win-amount">0</div></div>
+        </div>
+        <div class="message" id="message">Hodně štěstí na útesu!</div>
+      </div>
+
+      <div class="controls">
+        <div class="meter"><label>Kredit</label><b id="credits">0</b></div>
+        <div class="meter"><label>Výhra</label><b id="win">0</b></div>
+        <div class="bet">
+          <label>Sázka</label>
+          <div class="bet-row">
+            <button class="round" id="bet-down">−</button>
+            <b id="bet">10</b>
+            <button class="round" id="bet-up">+</button>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn secondary" id="btn-gamble" disabled>Riskovat</button>
+          <button class="btn secondary" id="btn-collect" disabled>Vzít</button>
+          <button class="btn secondary" id="btn-auto">Auto</button>
+          <button class="spin" id="btn-spin" title="Mezerník">TOČIT</button>
+        </div>
+      </div>
+      <p class="disclaimer">Hra používá pouze virtuální kredity bez peněžní hodnoty. Nelze je koupit ani vyměnit za peníze.</p>
+    </section>
+
+    <aside class="side">
+      <div class="panel">
+        <div class="tabs">
+          <button class="tab active" data-lb="credits">Nejbohatší</button>
+          <button class="tab" data-lb="biggestWin">Největší výhry</button>
+        </div>
+        <ol class="leaderboard" id="leaderboard"></ol>
+      </div>
+      <div class="panel">
+        <h3>Živě z útesu</h3>
+        <ul class="feed" id="feed"></ul>
+      </div>
+      <div class="panel stats" id="stats"></div>
+    </aside>
+  </main>
+
+  <!-- Přihlášení -->
+  <div class="modal" id="modal-login">
+    <div class="dialog">
+      <div class="logo big"><span class="logo-pearl"></span>Perlový útes</div>
+      <p>Zvol si přezdívku. Na začátku dostaneš <b>10 000</b> virtuálních kreditů.</p>
+      <form id="login-form">
+        <input id="login-name" maxlength="16" placeholder="Přezdívka" autocomplete="nickname" required>
+        <button class="btn" type="submit">Hrát</button>
+      </form>
+      <p class="error" id="login-error"></p>
+    </div>
+  </div>
+
+  <!-- Výplatní tabulka -->
+  <div class="modal hidden" id="modal-help">
+    <div class="dialog wide">
+      <button class="close" data-close>×</button>
+      <h2>Výplatní tabulka</h2>
+      <p class="hint">Výhry jsou násobky sázky na linii (celková sázka ÷ 10). Linie se počítají zleva od prvního válce.</p>
+      <div class="paytable" id="paytable"></div>
+      <h3>Výherní linie</h3>
+      <div class="lines" id="lines"></div>
+      <h3>Pravidla</h3>
+      <ul class="rules">
+        <li><b>Zlatá perla</b> je divoký symbol (WILD). Nahrazuje všechny symboly kromě perlorodky.</li>
+        <li>3 a více <b>perlorodek</b> kdekoliv na válcích vyplatí násobek celkové sázky a spustí <b>10 free spinů</b>. Ve free spinech se všechny výhry násobí <b>×3</b> a hru lze znovu spustit.</li>
+        <li>Po výhře v základní hře můžeš výhru <b>riskovat</b>: vyber lasturu s perlou a výhru zdvojnásobíš. Nejvýše 5× za sebou.</li>
+        <li>Na každé linii se vyplácí jen nejvyšší výhra. Výhry na různých liniích se sčítají.</li>
+        <li>Teoretická návratnost (RTP) je přibližně 96 %. Ověřeno simulací několika milionů spinů.</li>
+        <li>Když dojdou kredity, můžeš si jednou za 10 minut doplnit 5 000 kreditů.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Gamble -->
+  <div class="modal hidden" id="modal-gamble">
+    <div class="dialog">
+      <h2>Kde je perla?</h2>
+      <p>Ve hře: <b id="gamble-amount">0</b> · výhra: <b id="gamble-double">0</b></p>
+      <div class="shells">
+        <button class="shell-btn" data-choice="0"><canvas width="160" height="160"></canvas></button>
+        <button class="shell-btn" data-choice="1"><canvas width="160" height="160"></canvas></button>
+      </div>
+      <p class="gamble-msg" id="gamble-msg">Vyber lasturu</p>
+      <button class="btn" id="gamble-collect">Vzít výhru</button>
+    </div>
+  </div>
+
+  <!-- Auto spin -->
+  <div class="modal hidden" id="modal-auto">
+    <div class="dialog">
+      <button class="close" data-close>×</button>
+      <h2>Automatická hra</h2>
+      <div class="auto-options">
+        <button class="btn secondary" data-auto="10">10</button>
+        <button class="btn secondary" data-auto="25">25</button>
+        <button class="btn secondary" data-auto="50">50</button>
+        <button class="btn secondary" data-auto="100">100</button>
+      </div>
+      <p class="hint">Automatická hra se zastaví při free spinech, velké výhře nebo nedostatku kreditu.</p>
+    </div>
+  </div>
+
+  <!-- Doplnění -->
+  <div class="modal hidden" id="modal-refill">
+    <div class="dialog">
+      <h2>Došly kredity</h2>
+      <p id="refill-text">Můžeš si doplnit 5 000 virtuálních kreditů.</p>
+      <button class="btn" id="btn-refill">Doplnit</button>
+      <button class="btn secondary" data-close>Zavřít</button>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
