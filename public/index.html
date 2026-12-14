@@ -4,140 +4,214 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Perlový útes</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='40' fill='%23222'/><circle cx='36' cy='36' r='12' fill='%23fff' opacity='.6'/></svg>">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='40' fill='%23111'/><circle cx='36' cy='36' r='12' fill='%23fff' opacity='.6'/></svg>">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div id="bubbles" aria-hidden="true"></div>
+  <div class="banner control hidden" id="control-banner">TESTOVACÍ REŽIM · provozovatel může řídit výsledky · řízená kola jsou označena</div>
+  <div class="banner info hidden" id="announce"></div>
 
   <header class="topbar">
-    <div class="logo"><span class="logo-pearl"></span>Perlový útes</div>
+    <div class="neon">Perlový útes</div>
     <div class="top-info">
-      <span class="online"><i class="dot"></i><b id="online">0</b> online</span>
+      <span class="online"><i class="dot"></i><b id="online">0</b> u automatů</span>
       <span class="player" id="player-name"></span>
-      <button class="icon-btn" id="btn-sound" title="Zvuk">🔊</button>
-      <button class="icon-btn" id="btn-help" title="Výplatní tabulka">?</button>
+      <button class="chip" data-open="modal-history">Historie</button>
+      <button class="chip" data-open="modal-session">Sezení</button>
+      <button class="chip" data-open="modal-limits">Limity</button>
+      <button class="chip" data-open="modal-help">Výherní plán</button>
+      <button class="chip" id="btn-sound" title="Zvuk">🔊</button>
     </div>
   </header>
 
   <main class="layout">
-    <section class="machine-wrap">
-      <div class="machine">
-        <div class="fs-banner hidden" id="fs-banner">FREE SPINY <b id="fs-left">0</b> / <b id="fs-total">0</b> · výhry ×<span id="fs-mult">3</span> · vyhráno <b id="fs-won">0</b></div>
-        <div class="reels-frame">
-          <canvas id="reels" width="750" height="450"></canvas>
-          <div class="win-overlay hidden" id="win-overlay"><div class="win-title" id="win-title">VELKÁ VÝHRA</div><div class="win-amount" id="win-amount">0</div></div>
-        </div>
-        <div class="message" id="message">Hodně štěstí na útesu!</div>
+    <section class="cabinet">
+      <div class="marquee">
+        <div class="bulbs"></div>
+        <div class="marquee-title">PERLOVÝ ÚTES</div>
+        <div class="marquee-sub">9 linií · free spiny ×3 · výhra až <span id="max-win">1 000 000</span></div>
       </div>
 
-      <div class="controls">
-        <div class="meter"><label>Kredit</label><b id="credits">0</b></div>
-        <div class="meter"><label>Výhra</label><b id="win">0</b></div>
-        <div class="bet">
-          <label>Sázka</label>
-          <div class="bet-row">
-            <button class="round" id="bet-down">−</button>
-            <b id="bet">10</b>
-            <button class="round" id="bet-up">+</button>
-          </div>
-        </div>
-        <div class="actions">
-          <button class="btn secondary" id="btn-gamble" disabled>Riskovat</button>
-          <button class="btn secondary" id="btn-collect" disabled>Vzít</button>
-          <button class="btn secondary" id="btn-auto">Auto</button>
-          <button class="spin" id="btn-spin" title="Mezerník">TOČIT</button>
-        </div>
+      <div class="fs-bar hidden" id="fs-bar">
+        <span>FREE SPINY <b id="fs-left">0</b> / <b id="fs-total">0</b></span>
+        <span>výhry ×<b id="fs-mult">3</b></span>
+        <span>FREE BANK <b id="fs-bank">0</b></span>
       </div>
-      <p class="disclaimer">Hra používá pouze virtuální kredity bez peněžní hodnoty. Nelze je koupit ani vyměnit za peníze.</p>
+
+      <div class="glass">
+        <canvas id="reels" width="772" height="432"></canvas>
+        <div class="controlled-badge hidden" id="controlled-badge">ŘÍZENÝ VÝSLEDEK</div>
+        <div class="win-overlay hidden" id="win-overlay"><div class="win-title" id="win-title"></div><div class="win-amount" id="win-amount"></div></div>
+      </div>
+
+      <div class="ticker" id="message">Vhoďte žeton… a hodně štěstí!</div>
+
+      <div class="displays">
+        <div class="led"><label>KREDIT</label><b id="credits">0</b></div>
+        <div class="led"><label>LINIE</label><b id="lines">9</b></div>
+        <div class="led"><label>SÁZKA / LINII</label><b id="linebet">1</b></div>
+        <div class="led"><label>SÁZKA</label><b id="bet">9</b></div>
+        <div class="led win"><label>VÝHRA</label><b id="win">0</b></div>
+      </div>
+
+      <div class="buttons">
+        <button class="pb blue" id="btn-lines">LINIE</button>
+        <button class="pb blue" id="btn-bet-down">SÁZKA −</button>
+        <button class="pb blue" id="btn-bet-up">SÁZKA +</button>
+        <button class="pb yellow" id="btn-max">MAX</button>
+        <button class="pb red" id="btn-gamble" disabled>RISK</button>
+        <button class="pb green" id="btn-collect" disabled>BRÁT</button>
+        <button class="pb white" id="btn-auto">AUTO</button>
+        <button class="pb start" id="btn-spin" title="Mezerník">START</button>
+      </div>
+      <div class="cabinet-foot">
+        <label class="toggle"><input type="checkbox" id="opt-turbo"> rychlé točení</label>
+        <span class="disclaimer">Pouze virtuální kredity bez peněžní hodnoty · RTP <span id="rtp">96 %</span></span>
+      </div>
     </section>
 
     <aside class="side">
-      <div class="panel">
+      <div class="board">
+        <h3>Tabule rekordů</h3>
         <div class="tabs">
           <button class="tab active" data-lb="credits">Nejbohatší</button>
           <button class="tab" data-lb="biggestWin">Největší výhry</button>
         </div>
         <ol class="leaderboard" id="leaderboard"></ol>
       </div>
-      <div class="panel">
-        <h3>Živě z útesu</h3>
+      <div class="board">
+        <h3>Co se děje v herně</h3>
         <ul class="feed" id="feed"></ul>
       </div>
-      <div class="panel stats" id="stats"></div>
+      <div class="board">
+        <h3>Tvoje sezení</h3>
+        <div class="kv" id="session-mini"></div>
+      </div>
     </aside>
   </main>
 
   <!-- Přihlášení -->
   <div class="modal" id="modal-login">
     <div class="dialog">
-      <div class="logo big"><span class="logo-pearl"></span>Perlový útes</div>
+      <div class="neon big">Perlový útes</div>
       <p>Zvol si přezdívku. Na začátku dostaneš <b>10 000</b> virtuálních kreditů.</p>
       <form id="login-form">
         <input id="login-name" maxlength="16" placeholder="Přezdívka" autocomplete="nickname" required>
-        <button class="btn" type="submit">Hrát</button>
+        <button class="pb green" type="submit">HRÁT</button>
       </form>
       <p class="error" id="login-error"></p>
     </div>
   </div>
 
-  <!-- Výplatní tabulka -->
+  <!-- Výherní plán -->
   <div class="modal hidden" id="modal-help">
     <div class="dialog wide">
       <button class="close" data-close>×</button>
-      <h2>Výplatní tabulka</h2>
-      <p class="hint">Výhry jsou násobky sázky na linii (celková sázka ÷ 10). Linie se počítají zleva od prvního válce.</p>
+      <h2>Výherní plán</h2>
+      <p class="hint">Hodnoty jsou přepočtené na aktuální sázku na linii (<b id="help-linebet">1</b>). Výhry se počítají zleva doprava na aktivních liniích.</p>
       <div class="paytable" id="paytable"></div>
       <h3>Výherní linie</h3>
-      <div class="lines" id="lines"></div>
+      <div class="lines-grid" id="lines-grid"></div>
       <h3>Pravidla</h3>
-      <ul class="rules">
-        <li><b>Zlatá perla</b> je divoký symbol (WILD). Nahrazuje všechny symboly kromě perlorodky.</li>
-        <li>3 a více <b>perlorodek</b> kdekoliv na válcích vyplatí násobek celkové sázky a spustí <b>10 free spinů</b>. Ve free spinech se všechny výhry násobí <b>×3</b> a hru lze znovu spustit.</li>
-        <li>Po výhře v základní hře můžeš výhru <b>riskovat</b>: vyber lasturu s perlou a výhru zdvojnásobíš. Nejvýše 5× za sebou.</li>
-        <li>Na každé linii se vyplácí jen nejvyšší výhra. Výhry na různých liniích se sčítají.</li>
-        <li>Teoretická návratnost (RTP) je přibližně 96 %. Ověřeno simulací několika milionů spinů.</li>
-        <li>Když dojdou kredity, můžeš si jednou za 10 minut doplnit 5 000 kreditů.</li>
-      </ul>
+      <ul class="rules" id="rules"></ul>
     </div>
   </div>
 
-  <!-- Gamble -->
+  <!-- Výběr mušle -->
+  <div class="modal hidden" id="modal-shells">
+    <div class="dialog wide center">
+      <h2>Vyber si mušli</h2>
+      <p>Každá mušle skrývá 5, 10, 15, 20 nebo 25 free spinů s výhrami ×<span class="fs-mult">3</span>.</p>
+      <div class="shell-row" id="shell-row"></div>
+      <p class="gamble-msg" id="shell-msg"></p>
+    </div>
+  </div>
+
+  <!-- Riskování -->
   <div class="modal hidden" id="modal-gamble">
-    <div class="dialog">
+    <div class="dialog center">
       <h2>Kde je perla?</h2>
-      <p>Ve hře: <b id="gamble-amount">0</b> · výhra: <b id="gamble-double">0</b></p>
+      <p>Ve hře <b id="gamble-amount">0</b> · výhra <b id="gamble-double">0</b></p>
       <div class="shells">
         <button class="shell-btn" data-choice="0"><canvas width="160" height="160"></canvas></button>
         <button class="shell-btn" data-choice="1"><canvas width="160" height="160"></canvas></button>
       </div>
-      <p class="gamble-msg" id="gamble-msg">Vyber lasturu</p>
-      <button class="btn" id="gamble-collect">Vzít výhru</button>
+      <p class="gamble-msg" id="gamble-msg"></p>
+      <button class="pb green" id="gamble-collect">BRÁT</button>
     </div>
   </div>
 
-  <!-- Auto spin -->
+  <!-- Auto -->
   <div class="modal hidden" id="modal-auto">
-    <div class="dialog">
+    <div class="dialog center">
       <button class="close" data-close>×</button>
       <h2>Automatická hra</h2>
       <div class="auto-options">
-        <button class="btn secondary" data-auto="10">10</button>
-        <button class="btn secondary" data-auto="25">25</button>
-        <button class="btn secondary" data-auto="50">50</button>
-        <button class="btn secondary" data-auto="100">100</button>
+        <button class="pb white" data-auto="10">10</button>
+        <button class="pb white" data-auto="25">25</button>
+        <button class="pb white" data-auto="50">50</button>
+        <button class="pb white" data-auto="100">100</button>
       </div>
-      <p class="hint">Automatická hra se zastaví při free spinech, velké výhře nebo nedostatku kreditu.</p>
+      <label class="toggle"><input type="checkbox" id="auto-stop-fs" checked> zastavit při free spinech</label>
+      <label class="toggle"><input type="checkbox" id="auto-stop-big" checked> zastavit při výhře ≥ 20× sázka</label>
+    </div>
+  </div>
+
+  <!-- Historie -->
+  <div class="modal hidden" id="modal-history">
+    <div class="dialog wide">
+      <button class="close" data-close>×</button>
+      <h2>Historie her</h2>
+      <div class="history">
+        <table class="table"><thead><tr><th>Čas</th><th>Sázka</th><th>Výhra</th><th>Free</th><th></th></tr></thead><tbody id="history-body"></tbody></table>
+        <div class="round-detail" id="round-detail"><p class="hint">Klikni na kolo pro detail.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sezení -->
+  <div class="modal hidden" id="modal-session">
+    <div class="dialog">
+      <button class="close" data-close>×</button>
+      <h2>Tvoje sezení</h2>
+      <div class="kv big" id="session-full"></div>
+      <button class="pb white" id="btn-new-session">NOVÉ SEZENÍ</button>
+    </div>
+  </div>
+
+  <!-- Limity -->
+  <div class="modal hidden" id="modal-limits">
+    <div class="dialog">
+      <button class="close" data-close>×</button>
+      <h2>Zodpovědné hraní</h2>
+      <p class="hint">Nastav si vlastní limity. 0 = bez limitu.</p>
+      <form id="limits-form" class="form">
+        <label>Limit ztráty za sezení <input name="lossLimit" type="number" min="0" step="100"></label>
+        <label>Max. délka sezení (min) <input name="sessionMinutes" type="number" min="0" step="5"></label>
+        <label>Max. sázka <input name="maxBet" type="number" min="0" step="10"></label>
+        <button class="pb green" type="submit">ULOŽIT</button>
+      </form>
+      <p class="hint" id="limits-msg"></p>
+    </div>
+  </div>
+
+  <!-- Kontrola reality -->
+  <div class="modal hidden" id="modal-reality">
+    <div class="dialog center">
+      <h2>Kontrola reality</h2>
+      <p id="reality-text"></p>
+      <button class="pb green" data-close>POKRAČOVAT</button>
+      <button class="pb white" data-open="modal-limits" data-close>NASTAVIT LIMITY</button>
     </div>
   </div>
 
   <!-- Doplnění -->
   <div class="modal hidden" id="modal-refill">
-    <div class="dialog">
+    <div class="dialog center">
       <h2>Došly kredity</h2>
-      <p id="refill-text">Můžeš si doplnit 5 000 virtuálních kreditů.</p>
-      <button class="btn" id="btn-refill">Doplnit</button>
-      <button class="btn secondary" data-close>Zavřít</button>
+      <p id="refill-text"></p>
+      <button class="pb green" id="btn-refill">DOPLNIT</button>
+      <button class="pb white" data-close>ZAVŘÍT</button>
     </div>
   </div>
 

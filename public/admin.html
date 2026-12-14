@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Perlový útes · Administrace enginu</title>
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+  <div id="login" class="login">
+    <form id="login-form" class="card">
+      <h1>Administrace enginu</h1>
+      <p class="muted">Zadej administrátorský klíč. Server ho vypíše při startu a uloží do <code>data/admin.key</code>.</p>
+      <input id="key" type="password" placeholder="Administrátorský klíč" autocomplete="off" required>
+      <button class="btn primary">Přihlásit</button>
+      <p class="error" id="login-error"></p>
+    </form>
+  </div>
+
+  <div id="app" class="hidden">
+    <aside class="nav">
+      <div class="brand">Perlový útes<small>engine console</small></div>
+      <button data-tab="overview" class="active">Přehled</button>
+      <button data-tab="control">Řízení výsledků</button>
+      <button data-tab="players">Hráči a sezení</button>
+      <button data-tab="rounds">Hry (kola)</button>
+      <button data-tab="engine">Engine</button>
+      <button data-tab="sim">Simulátor</button>
+      <button data-tab="rng">RNG test</button>
+      <button data-tab="audit">Audit</button>
+      <button data-tab="comms">Komunikace</button>
+      <div class="nav-foot">
+        <div id="control-state" class="pill"></div>
+        <a href="/" target="_blank">Otevřít hru ↗</a>
+        <button id="logout" class="link">Odhlásit</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <!-- PŘEHLED -->
+      <section data-view="overview">
+        <h2>Přehled</h2>
+        <div class="tiles" id="ov-tiles"></div>
+        <div class="grid2">
+          <div class="card">
+            <h3>Vsazeno a vyplaceno za minutu (posledních 120 min)</h3>
+            <div class="legend"><span><i style="background:var(--s1)"></i>Vsazeno</span><span><i style="background:var(--s2)"></i>Vyplaceno</span></div>
+            <div class="chart" id="ov-chart"></div>
+          </div>
+          <div class="card">
+            <h3>Největší výhry</h3>
+            <table class="t"><thead><tr><th>Čas</th><th>Hráč</th><th class="r">Sázka</th><th class="r">Výhra</th><th class="r">×</th><th></th></tr></thead><tbody id="ov-biggest"></tbody></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ŘÍZENÍ -->
+      <section data-view="control" class="hidden">
+        <h2>Řízení výsledků</h2>
+        <div class="notice" id="ctrl-notice"></div>
+        <div class="grid2">
+          <form class="card" id="rule-form">
+            <h3>Nové pravidlo</h3>
+            <label>Rozsah <select name="scope" id="rf-scope"></select></label>
+            <label id="rf-player-wrap" class="hidden">Hráč (sezení) <select name="playerId" id="rf-player"></select></label>
+            <label>Typ <select name="type" id="rf-type"></select></label>
+            <div id="rf-params"></div>
+            <div class="row">
+              <label>X – počet zásahů <input name="count" type="number" min="1" value="1"></label>
+              <label>Y – v příštích spinech <input name="window" type="number" min="1" value="1"></label>
+            </div>
+            <label>Poznámka <input name="note" maxlength="200"></label>
+            <p class="muted" id="rf-preview"></p>
+            <button class="btn primary">Vytvořit pravidlo</button>
+            <p class="error" id="rf-error"></p>
+          </form>
+          <div class="card">
+            <h3>Předvolby</h3>
+            <div class="row">
+              <label>Použít na <select id="pre-scope"></select></label>
+              <label id="pre-player-wrap" class="hidden">Hráč <select id="pre-player"></select></label>
+            </div>
+            <div class="presets" id="presets"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Pravidla</h3><button class="btn danger" id="cancel-all">Zrušit všechna aktivní</button></div>
+          <table class="t"><thead><tr><th>#</th><th>Stav</th><th>Rozsah</th><th>Pravidlo</th><th>Průběh</th><th class="r">Zásahy</th><th class="r">Chyby</th><th>Vytvořeno</th><th></th></tr></thead><tbody id="rules"></tbody></table>
+        </div>
+      </section>
+
+      <!-- HRÁČI -->
+      <section data-view="players" class="hidden">
+        <h2>Hráči a sezení</h2>
+        <div class="card">
+          <table class="t"><thead><tr><th>Hráč</th><th>Stav</th><th class="r">Kredit</th><th class="r">Sezení (min)</th><th class="r">Spinů</th><th class="r">Vsazeno</th><th class="r">Vyhráno</th><th class="r">RTP sezení</th><th class="r">Bilance</th><th class="r">Pravidla</th></tr></thead><tbody id="players"></tbody></table>
+        </div>
+        <div class="card hidden" id="player-detail"></div>
+      </section>
+
+      <!-- KOLA -->
+      <section data-view="rounds" class="hidden">
+        <h2>Hry (kola)</h2>
+        <div class="filters">
+          <label><input type="checkbox" id="f-controlled"> jen řízená</label>
+          <label><input type="checkbox" id="f-fs"> jen s free spiny</label>
+          <label>min. × sázka <input type="number" id="f-minx" min="0" step="1" style="width:80px"></label>
+          <label>hráč <select id="f-player"><option value="">všichni</option></select></label>
+          <span class="muted" id="f-count"></span>
+        </div>
+        <div class="grid2 wide-left">
+          <div class="card"><table class="t"><thead><tr><th>Čas</th><th>Hráč</th><th class="r">Sázka</th><th>Linie</th><th class="r">Výhra</th><th class="r">×</th><th class="r">FS</th><th></th></tr></thead><tbody id="rounds"></tbody></table></div>
+          <div class="card" id="round-detail"><p class="muted">Vyber kolo.</p></div>
+        </div>
+      </section>
+
+      <!-- ENGINE -->
+      <section data-view="engine" class="hidden">
+        <h2>Engine</h2>
+        <div class="grid2">
+          <form class="card" id="settings-form">
+            <h3>Nastavení hry</h3>
+            <label>Profil RTP <select name="profile" id="set-profile"></select></label>
+            <label>Max. celková sázka <input name="maxTotalBet" type="number" min="1" max="1000"></label>
+            <label>Max. výhra v kole <input name="maxWin" type="number" min="1000" max="1000000" step="1000"></label>
+            <label class="check"><input name="gambleEnabled" type="checkbox"> Riskování povoleno</label>
+            <label>Max. kroků riskování <input name="gambleMaxSteps" type="number" min="0" max="5"></label>
+            <label>Kontrola reality (min, 0 = vyp.) <input name="realityCheckMin" type="number" min="0"></label>
+            <label>Doplnění kreditu – prodleva (min) <input name="refillCooldownMin" type="number" min="0"></label>
+            <label class="check"><input name="controlEnabled" type="checkbox"> Řízení výsledků zapnuto</label>
+            <label class="check"><input name="maintenance" type="checkbox"> Údržba (hraní pozastaveno)</label>
+            <label>Oznámení pro hráče <input name="announcement" maxlength="200"></label>
+            <button class="btn primary">Uložit</button>
+            <p class="muted" id="settings-msg"></p>
+          </form>
+          <div class="card" id="engine-info"></div>
+        </div>
+        <div class="card"><h3>Výherní tabulka (× sázka na linii)</h3><div id="engine-paytable"></div></div>
+        <div class="card"><h3>Výherní linie</h3><div class="linesgrid" id="engine-lines"></div></div>
+        <div class="card"><div class="card-head"><h3>Pásy válců</h3><select id="strip-profile"></select></div><div id="engine-strips"></div></div>
+      </section>
+
+      <!-- SIMULÁTOR -->
+      <section data-view="sim" class="hidden">
+        <h2>Simulátor</h2>
+        <form class="card row" id="sim-form">
+          <label>Profil <select name="profile" id="sim-profile"></select></label>
+          <label>Linií <select name="lines"><option>1</option><option>3</option><option>5</option><option>7</option><option selected>9</option></select></label>
+          <label>Sázka/linii <select name="lineBet" id="sim-linebet"></select></label>
+          <label>Kol <select name="spins"><option value="100000">100 000</option><option value="500000" selected>500 000</option><option value="1000000">1 000 000</option><option value="3000000">3 000 000</option></select></label>
+          <button class="btn primary">Spustit</button>
+        </form>
+        <div id="sim-result"></div>
+      </section>
+
+      <!-- RNG -->
+      <section data-view="rng" class="hidden">
+        <h2>RNG test (χ² rovnoměrnosti zastavení válců)</h2>
+        <p class="muted">Měří se jen náhodné (neřízené) spiny. p-hodnota pod 0,01 znamená podezřelou nerovnoměrnost; při malém vzorku je test nevypovídající.</p>
+        <div class="card"><div class="card-head"><h3>Výsledky</h3><button class="btn" id="rng-reset">Vynulovat vzorek</button></div><div id="rng"></div></div>
+      </section>
+
+      <!-- AUDIT -->
+      <section data-view="audit" class="hidden">
+        <h2>Audit</h2>
+        <div class="filters"><label>Akce <select id="audit-filter">
+          <option value="">vše</option><option value="rule">pravidla</option><option value="spin.controlled">řízené spiny</option>
+          <option value="gamble">riskování</option><option value="shell">mušle</option><option value="player">hráči</option>
+          <option value="settings">nastavení</option><option value="engine">simulace</option><option value="broadcast">zprávy</option>
+        </select></label></div>
+        <div class="card"><table class="t"><thead><tr><th>Čas</th><th>Kdo</th><th>Akce</th><th>Detail</th></tr></thead><tbody id="audit"></tbody></table></div>
+      </section>
+
+      <!-- KOMUNIKACE -->
+      <section data-view="comms" class="hidden">
+        <h2>Komunikace s hráči</h2>
+        <form class="card" id="bc-form">
+          <label>Zpráva do živého feedu všech hráčů <input name="message" maxlength="200" required></label>
+          <button class="btn primary">Odeslat</button>
+          <p class="muted" id="bc-msg"></p>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <div class="tooltip hidden" id="tooltip"></div>
+  <script type="module" src="admin.js"></script>
+</body>
+</html>
